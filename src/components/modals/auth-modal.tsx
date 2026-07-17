@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Loader2, Mail, Lock, User, Phone, MapPin, Stethoscope, HeartPulse, Eye, EyeOff } from 'lucide-react'
+import { Loader2, Mail, Lock, User, Phone, MapPin, Stethoscope, HeartPulse, Eye, EyeOff, ShieldCheck, Sparkles } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
@@ -58,7 +58,7 @@ export function AuthModal() {
     resolver: zodResolver(registerSchema),
     defaultValues: { role: 'PATIENT', firstName: '', lastName: '', email: '', password: '', phone: '', gender: 'male', age: undefined, address: '', bloodGroup: '', emergencyContact: '', medicalNotes: '', specialty: 'General Physician', experienceYears: 0, clinicAddress: '', bio: '', consultationFee: 0 },
   })
-  const regRole = registerForm.watch('role')
+  const regRole = registerForm.getValues('role')
 
   const onLogin = async (v: LoginValues) => {
     setLoading(true)
@@ -90,21 +90,28 @@ export function AuthModal() {
 
   return (
     <Dialog open={authModalOpen && !user} onOpenChange={(o) => !o && closeAuth()}>
-      <DialogContent className="max-w-md overflow-hidden p-0 gap-0 max-h-[92vh] overflow-y-auto scrollbar-thin">
-        {/* gradient header */}
+      <DialogContent className="max-w-lg overflow-hidden p-0 gap-0 max-h-[92vh] overflow-y-auto scrollbar-thin">
         <div className="relative gradient-medical px-6 pt-6 pb-8 text-white">
           <div className="absolute inset-0 bg-gradient-to-br from-white/15 to-transparent" />
-          <div className="relative flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-white/20 backdrop-blur">
-              <HeartPulse className="size-5" />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur">
+                <HeartPulse className="size-5" />
+              </div>
+              <div>
+                <p className="text-lg font-semibold">MediCare</p>
+                <p className="text-xs text-white/80">Secure healthcare access</p>
+              </div>
             </div>
-            <span className="text-lg font-bold">MediCare</span>
+            <div className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-white/90">
+              {authModalTab === 'login' ? 'Sign in' : 'Create account'}
+            </div>
           </div>
           <DialogTitle className="relative mt-4 text-2xl font-bold text-white">
-            {authModalTab === 'login' ? 'Welcome back' : 'Create your account'}
+            {authModalTab === 'login' ? 'Welcome back' : 'Create your secure account'}
           </DialogTitle>
           <DialogDescription className="relative mt-1 text-white/80">
-            {authModalTab === 'login' ? 'Sign in to manage your appointments.' : 'Join thousands caring for their health today.'}
+            {authModalTab === 'login' ? 'Access your health dashboard with your verified email and password.' : 'Join MediCare as a patient or doctor and manage your care safely.'}
           </DialogDescription>
         </div>
 
@@ -115,9 +122,14 @@ export function AuthModal() {
               <TabsTrigger value="register">Sign up</TabsTrigger>
             </TabsList>
 
-            {/* LOGIN */}
             <TabsContent value="login" className="mt-5">
               <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
+                <div className="rounded-xl border border-primary/10 bg-primary/5 p-3 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2 font-medium text-foreground">
+                    <ShieldCheck className="size-4 text-primary" /> Secure session authentication
+                  </div>
+                  <p className="mt-1 text-xs">Use the email and password you registered with. Your session is protected with an encrypted cookie.</p>
+                </div>
                 <Field label="Email" icon={Mail} error={loginForm.formState.errors.email?.message as string}>
                   <Input type="email" placeholder="you@example.com" {...loginForm.register('email')} />
                 </Field>
@@ -133,13 +145,17 @@ export function AuthModal() {
                   {loading && <Loader2 className="size-4 animate-spin" />}
                   Sign in
                 </Button>
-                <DemoCredentials />
               </form>
             </TabsContent>
 
-            {/* REGISTER */}
             <TabsContent value="register" className="mt-5">
               <form onSubmit={registerForm.handleSubmit(onRegister)} className="space-y-4">
+                <div className="rounded-xl border border-primary/10 bg-primary/5 p-3 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2 font-medium text-foreground">
+                    <Sparkles className="size-4 text-primary" /> Create a role-based account
+                  </div>
+                  <p className="mt-1 text-xs">Patients can book appointments, doctors can manage consultations, and admins oversee the platform.</p>
+                </div>
                 <div>
                   <Label className="mb-2">I am a</Label>
                   <RadioGroup
@@ -274,42 +290,3 @@ function Field({ label, icon: Icon, error, children }: { label: string; icon?: a
   )
 }
 
-function DemoCredentials() {
-  const { setUser, closeAuth } = useAppStore()
-  const [loading, setLoading] = useState<string | null>(null)
-  const fill = async (email: string, password: string, label: string) => {
-    setLoading(label)
-    try {
-      const u = await api.login(email, password) as any
-      setUser(u)
-      toast.success(`Signed in as ${u.role.toLowerCase()}`)
-      closeAuth()
-    } catch (e: any) {
-      toast.error(e.message || 'Failed')
-    } finally {
-      setLoading(null)
-    }
-  }
-  return (
-    <div className="rounded-lg border border-dashed border-border bg-muted/40 p-3">
-      <p className="text-xs font-semibold text-muted-foreground mb-2">Try a demo account:</p>
-      <div className="grid grid-cols-3 gap-2">
-        {[
-          { label: 'Patient', email: 'john.smith@email.com', pw: 'patient123' },
-          { label: 'Doctor', email: 'james.carter@medicare.com', pw: 'doctor123' },
-          { label: 'Admin', email: 'admin@medicare.com', pw: 'admin123' },
-        ].map((d) => (
-          <button
-            key={d.label}
-            type="button"
-            disabled={!!loading}
-            onClick={() => fill(d.email, d.pw, d.label)}
-            className="rounded-md border bg-background px-2 py-1.5 text-xs font-medium hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
-          >
-            {loading === d.label ? <Loader2 className="mx-auto size-3 animate-spin" /> : d.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}

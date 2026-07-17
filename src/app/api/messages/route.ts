@@ -9,7 +9,11 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { searchParams } = new URL(req.url)
   const appointmentId = searchParams.get('appointmentId')
+  const requestedUserId = searchParams.get('userId')
   if (!appointmentId) return NextResponse.json({ error: 'appointmentId required' }, { status: 400 })
+  if (requestedUserId && requestedUserId !== user.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
 
   const appt = await db.appointment.findUnique({ where: { id: appointmentId } })
   if (!appt) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -46,6 +50,7 @@ export async function GET(req: NextRequest) {
 const sendSchema = z.object({
   appointmentId: z.string(),
   content: z.string().min(1, 'Message cannot be empty').max(1000),
+  userId: z.string().optional(),
 })
 
 // POST - send a message
@@ -55,7 +60,10 @@ export async function POST(req: NextRequest) {
   const body = await req.json()
   const parsed = sendSchema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: 'Invalid', details: parsed.error.flatten().fieldErrors }, { status: 400 })
-  const { appointmentId, content } = parsed.data
+  const { appointmentId, content, userId } = parsed.data
+  if (userId && userId !== user.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
 
   const appt = await db.appointment.findUnique({ where: { id: appointmentId }, include: { doctor: { include: { user: true } } } })
   if (!appt) return NextResponse.json({ error: 'Not found' }, { status: 404 })
